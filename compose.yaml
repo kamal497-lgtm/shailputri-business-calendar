@@ -1,0 +1,35 @@
+# Cloud / server deployment with PostgreSQL. Not needed for local use on Windows.
+# 1) cp .env.example .env and set TOKEN_ENCRYPTION_KEY, WEB_ORIGIN, API_PUBLIC_URL (your https domain)
+# 2) docker compose up -d --build
+services:
+  app:
+    build: { context: ., dockerfile: docker/Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://calendar:${POSTGRES_PASSWORD:-change-this-password}@db:5432/shailputri_calendar
+      API_HOST: 0.0.0.0
+      NODE_ENV: production
+    ports:
+      - "3020:3020"
+      - "3021:3021"
+    volumes:
+      - uploads:/app/data
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: calendar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-password}
+      POSTGRES_DB: shailputri_calendar
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U calendar -d shailputri_calendar"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  pgdata:
+  uploads:
